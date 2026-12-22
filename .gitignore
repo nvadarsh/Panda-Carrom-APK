@@ -1,0 +1,9 @@
+node_modules/
+server/node_modules/
+android/
+ios/
+*.apk
+*.aab
+*.jks
+*.keystore
+.DS_Store

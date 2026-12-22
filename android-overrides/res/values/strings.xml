@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Panda Carrom</string>
+    <string name="title_activity_main">Panda Carrom</string>
+    <string name="package_name">com.pandacarrom.game</string>
+    <string name="custom_url_scheme">pandacarrom</string>
+</resources>

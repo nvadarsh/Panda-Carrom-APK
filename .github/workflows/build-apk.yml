@@ -1,0 +1,86 @@
+name: Build Panda Carrom APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Ensure Android SDK 34 platform and build-tools
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=""
+          for p in "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/cmdline-tools/bin/sdkmanager"; do
+            if [ -x "$p" ]; then SDKMANAGER="$p"; break; fi
+          done
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            if [ ! -d "$SDK_ROOT/platforms/android-34" ] || [ ! -d "$SDK_ROOT/build-tools/34.0.0" ]; then
+              "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+            fi
+          fi
+          echo "sdk.dir=$SDK_ROOT" > /tmp/local.properties.tpl
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Android project and apply Panda Carrom assets
+        run: |
+          rm -rf android
+          npx cap add android
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher*.webp
+          rm -f android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/drawable*/splash.png android/app/src/main/res/drawable*/splash.webp
+          cp android-overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp android-overrides/MainActivity.java android/app/src/main/java/com/pandacarrom/game/MainActivity.java
+          cp -r android-overrides/res/* android/app/src/main/res/
+          cp /tmp/local.properties.tpl android/local.properties
+          npx cap sync android
+
+      - name: Build Debug APK with Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../PandaCarrom.apk
+          ls -lh ../PandaCarrom.apk
+
+      - name: Upload PandaCarrom-APK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: PandaCarrom-APK
+          path: PandaCarrom.apk
+          if-no-files-found: error
+
+      - name: Publish direct APK download on Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest PandaCarrom.apk --clobber
+          else
+            gh release create latest PandaCarrom.apk               --title "Panda Carrom (Latest APK)"               --notes "Auto-built debug APK from commit ${{ github.sha }}."
+          fi

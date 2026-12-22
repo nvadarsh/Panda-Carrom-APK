@@ -1,0 +1,25 @@
+{
+  "name": "panda-carrom-mobile",
+  "version": "1.0.0",
+  "description": "Panda Carrom - Android & Mobile PWA Carrom Board Game",
+  "scripts": {
+    "cap:init": "npx cap init \"Panda Carrom\" com.pandacarrom.game --web-dir=www",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync android",
+    "android:open": "npx cap open android",
+    "build:apk": "bash scripts/build-apk.sh",
+    "server:install": "cd server && npm install",
+    "server:start": "cd server && npm start"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/haptics": "^6.0.2",
+    "@capacitor/screen-orientation": "^6.0.3",
+    "@capacitor/splash-screen": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
